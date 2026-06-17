@@ -18,9 +18,9 @@ function rand(min: number, max: number): number {
 
 function generateQuestion(difficulty: Difficulty): Question {
   const ranges: Record<Difficulty, [number, number]> = {
-    easy: [1, 10],
-    medium: [1, 25],
-    hard: [1, 100],
+    easy: [100, 299],
+    medium: [100, 599],
+    hard: [100, 999],
   }
   const operators: Record<Difficulty, Operator[]> = {
     easy: ['+', '-'],

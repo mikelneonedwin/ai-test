@@ -1,15 +1,15 @@
 :root {
-  --bg: #0c0c1e;
-  --bg-card: #14142e;
-  --bg-card-hover: #1c1c3e;
-  --text: #e0e0f0;
-  --text-dim: #7a7a9a;
-  --primary: #00f5d4;
-  --secondary: #f72585;
-  --accent: #ff9e00;
-  --danger: #ff2d55;
-  --success: #00f593;
-  --border: #2a2a4a;
+  --bg: #f0f0f8;
+  --bg-card: #ffffff;
+  --bg-card-hover: #f8f8ff;
+  --text: #1a1a2e;
+  --text-dim: #8888aa;
+  --primary: #00c9a7;
+  --secondary: #d41d6e;
+  --accent: #e68a00;
+  --danger: #e02050;
+  --success: #00b87a;
+  --border: #d0d0e0;
   --font-display: 'Tektur', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', monospace;
 }
@@ -327,10 +327,10 @@ body {
 
 .btn-primary {
   background: var(--primary);
-  color: #0c0c1e;
-  box-shadow: 0 0 20px color-mix(in srgb, var(--primary) 40%, transparent);
+  color: #ffffff;
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--primary) 30%, transparent);
 }
 
 .btn-primary:hover {
-  box-shadow: 0 0 30px color-mix(in srgb, var(--primary) 60%, transparent);
+  box-shadow: 0 6px 20px color-mix(in srgb, var(--primary) 50%, transparent);
 }
