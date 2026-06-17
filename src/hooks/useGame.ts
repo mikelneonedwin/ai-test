@@ -1,4 +1,4 @@
-import { useReducer, useEffect, useCallback } from 'react'
+import { useReducer, useEffect, useCallback, useRef } from 'react'
 
 type Difficulty = 'easy' | 'medium' | 'hard'
 type Operator = '+' | '-' | '×' | '÷'
@@ -67,6 +67,46 @@ function generateQuestion(difficulty: Difficulty): Question {
   return { a, b, operator: op, answer }
 }
 
+function generateChoices(answer: number, difficulty: Difficulty): number[] {
+  const offsetPools: Record<Difficulty, number[]> = {
+    easy: [1, 2, 3, 5, 10],
+    medium: [2, 5, 10, 20, 25],
+    hard: [5, 10, 20, 50, 100],
+  }
+  const pool = offsetPools[difficulty]
+  const distractors = new Set<number>()
+  let attempts = 50
+
+  while (distractors.size < 3 && attempts > 0) {
+    attempts--
+    const offset = pool[rand(0, pool.length - 1)]
+    const sign = Math.random() < 0.5 ? 1 : -1
+    const d = answer + offset * sign
+    if (d !== answer && d >= 0 && !distractors.has(d)) {
+      distractors.add(d)
+    }
+  }
+
+  let fallback = 1
+  while (distractors.size < 3) {
+    for (const sign of [1, -1]) {
+      const d = answer + fallback * sign
+      if (d !== answer && d >= 0 && !distractors.has(d)) {
+        distractors.add(d)
+      }
+      if (distractors.size >= 3) break
+    }
+    fallback++
+  }
+
+  const choices = [answer, ...Array.from(distractors)]
+  for (let i = choices.length - 1; i > 0; i--) {
+    const j = rand(0, i)
+    ;[choices[i], choices[j]] = [choices[j], choices[i]]
+  }
+  return choices
+}
+
 function getDifficulty(correct: number): Difficulty {
   if (correct < 10) return 'easy'
   if (correct < 20) return 'medium'
@@ -75,11 +115,13 @@ function getDifficulty(correct: number): Difficulty {
 
 interface GameState {
   status: 'menu' | 'playing' | 'gameover'
+  mode: 'classic' | 'lava'
   score: number
   lives: number
   difficulty: Difficulty
   timeLeft: number
   question: Question
+  choices: number[]
   correctAnswers: number
   combo: number
   highestCombo: number
@@ -87,18 +129,20 @@ interface GameState {
 }
 
 type Action =
-  | { type: 'START_GAME' }
+  | { type: 'START_GAME'; mode: 'classic' | 'lava' }
   | { type: 'TICK' }
   | { type: 'SUBMIT_ANSWER'; answer: number }
 
 function nextQ(state: GameState): GameState {
   const d = getDifficulty(state.correctAnswers)
+  const q = generateQuestion(d)
   return {
     ...state,
     difficulty: d,
-    question: generateQuestion(d),
+    question: q,
     timeLeft: TOTAL_TIME,
     timerKey: state.timerKey + 1,
+    choices: state.mode === 'lava' ? generateChoices(q.answer, d) : [],
   }
 }
 
@@ -106,11 +150,13 @@ const initialQuestion = generateQuestion('easy')
 
 const initialState: GameState = {
   status: 'menu',
+  mode: 'classic',
   score: 0,
   lives: 3,
   difficulty: 'easy',
   timeLeft: TOTAL_TIME,
   question: initialQuestion,
+  choices: [],
   correctAnswers: 0,
   combo: 0,
   highestCombo: 0,
@@ -119,14 +165,18 @@ const initialState: GameState = {
 
 function gameReducer(state: GameState, action: Action): GameState {
   switch (action.type) {
-    case 'START_GAME':
+    case 'START_GAME': {
+      const q = generateQuestion('easy')
       return {
         ...initialState,
         status: 'playing',
-        question: generateQuestion('easy'),
+        mode: action.mode,
+        question: q,
         timeLeft: TOTAL_TIME,
         timerKey: 1,
+        choices: action.mode === 'lava' ? generateChoices(q.answer, 'easy') : [],
       }
+    }
 
     case 'TICK': {
       if (state.status !== 'playing') return state
@@ -175,6 +225,7 @@ function gameReducer(state: GameState, action: Action): GameState {
 
 export function useGame() {
   const [state, dispatch] = useReducer(gameReducer, initialState)
+  const modeRef = useRef<'classic' | 'lava'>('classic')
 
   useEffect(() => {
     if (state.status !== 'playing') return
@@ -182,11 +233,19 @@ export function useGame() {
     return () => clearInterval(id)
   }, [state.status, state.timerKey])
 
-  const startGame = useCallback(() => dispatch({ type: 'START_GAME' }), [])
+  const startGame = useCallback((mode: 'classic' | 'lava') => {
+    modeRef.current = mode
+    dispatch({ type: 'START_GAME', mode })
+  }, [])
+
+  const restartGame = useCallback(() => {
+    dispatch({ type: 'START_GAME', mode: modeRef.current })
+  }, [])
+
   const submitAnswer = useCallback(
     (answer: number) => dispatch({ type: 'SUBMIT_ANSWER', answer }),
     [],
   )
 
-  return { ...state, totalTime: TOTAL_TIME, startGame, submitAnswer }
+  return { ...state, totalTime: TOTAL_TIME, startGame, restartGame, submitAnswer }
 }

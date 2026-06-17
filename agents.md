@@ -1,0 +1,1 @@
+- For every single function or variable, document the code using TSDocs

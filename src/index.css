@@ -93,6 +93,13 @@ body {
   line-height: 1.5;
 }
 
+.menu-modes {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: center;
+}
+
 /* ─── Game ─── */
 .game-screen {
   gap: 8px;
@@ -202,7 +209,7 @@ body {
   letter-spacing: 4px;
 }
 
-/* Input */
+/* ─── Classic Input ─── */
 .answer-form {
   width: 100%;
 }
@@ -234,7 +241,59 @@ body {
   opacity: 0.4;
 }
 
-/* Combo */
+/* ─── Lava Pit ─── */
+.lava-pit {
+  width: 100%;
+  height: 260px;
+  position: relative;
+  overflow: hidden;
+  border-radius: 12px;
+  background: linear-gradient(180deg,
+    color-mix(in srgb, var(--accent) 6%, transparent) 0%,
+    color-mix(in srgb, var(--secondary) 12%, transparent) 100%
+  );
+  border: 1px solid color-mix(in srgb, var(--accent) 15%, transparent);
+}
+
+.lava-choice {
+  position: absolute;
+  padding: 10px 22px;
+  border-radius: 20px;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 700;
+  cursor: pointer;
+  border: none;
+  animation: sink 5s ease-in forwards;
+  user-select: none;
+  transition: scale 0.1s, filter 0.1s;
+  box-shadow: 0 4px 12px color-mix(in srgb, black 20%, transparent);
+}
+
+.lava-choice:hover {
+  scale: 1.08;
+  filter: brightness(1.15);
+}
+
+.lava-choice:active {
+  scale: 0.95;
+}
+
+@keyframes sink {
+  0% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+  75% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(240px);
+    opacity: 0;
+  }
+}
+
+/* ─── Combo ─── */
 .combo-display {
   font-family: var(--font-display);
   font-size: 18px;
@@ -308,7 +367,13 @@ body {
   color: var(--primary);
 }
 
-/* ─── Button ─── */
+.gameover-mode {
+  font-size: 12px;
+  color: var(--text-dim);
+  margin-top: 8px;
+}
+
+/* ─── Buttons ─── */
 .btn {
   font-family: var(--font-display);
   font-size: 18px;
@@ -333,4 +398,22 @@ body {
 
 .btn-primary:hover {
   box-shadow: 0 6px 20px color-mix(in srgb, var(--primary) 50%, transparent);
+}
+
+.btn-lava {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: linear-gradient(135deg, #ff6b35, #e02050);
+  color: #ffffff;
+  box-shadow: 0 4px 14px color-mix(in srgb, #ff6b35 40%, transparent);
+}
+
+.btn-lava:hover {
+  box-shadow: 0 6px 20px color-mix(in srgb, #ff6b35 60%, transparent);
+}
+
+.lava-icon {
+  font-size: 22px;
+  line-height: 1;
 }

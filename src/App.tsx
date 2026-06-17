@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, type FormEvent } from 'react'
+import { useState, useRef, useEffect, useMemo, type FormEvent } from 'react'
 import { useGame } from './hooks/useGame'
 
 function Heart({ filled }: { filled: boolean }) {
@@ -25,7 +25,13 @@ function DifficultyBadge({ difficulty }: { difficulty: string }) {
   )
 }
 
-function MenuScreen({ onStart }: { onStart: () => void }) {
+function MenuScreen({
+  onStartClassic,
+  onStartLava,
+}: {
+  onStartClassic: () => void
+  onStartLava: () => void
+}) {
   return (
     <div className="screen menu-screen">
       <div className="menu-content">
@@ -36,9 +42,14 @@ function MenuScreen({ onStart }: { onStart: () => void }) {
           <p>3 lives &bull; 5 seconds per question</p>
           <p>Difficulty increases every 10 correct</p>
         </div>
-        <button className="btn btn-primary" onClick={onStart}>
-          Start Game
-        </button>
+        <div className="menu-modes">
+          <button className="btn btn-primary" onClick={onStartClassic}>
+            Classic
+          </button>
+          <button className="btn btn-lava" onClick={onStartLava}>
+            <span className="lava-icon">🌋</span> The Number Is Lava
+          </button>
+        </div>
       </div>
     </div>
   )
@@ -48,11 +59,13 @@ function GameOverScreen({
   score,
   correctAnswers,
   highestCombo,
+  mode,
   onRestart,
 }: {
   score: number
   correctAnswers: number
   highestCombo: number
+  mode: 'classic' | 'lava'
   onRestart: () => void
 }) {
   return (
@@ -70,10 +83,70 @@ function GameOverScreen({
             <span className="stat-value">{highestCombo}</span>
           </div>
         </div>
-        <button className="btn btn-primary" onClick={onRestart}>
-          Play Again
-        </button>
+        <div className="menu-modes">
+          <button className="btn btn-primary" onClick={onRestart}>
+            Play Again
+          </button>
+        </div>
+        <p className="gameover-mode">Mode: {mode === 'lava' ? 'The Number Is Lava' : 'Classic'}</p>
       </div>
+    </div>
+  )
+}
+
+const BUBBLE_COLORS = [
+  { bg: '#ff6b35', text: '#fff' },
+  { bg: '#e02050', text: '#fff' },
+  { bg: '#ff9e00', text: '#1a1a2e' },
+  { bg: '#ff4757', text: '#fff' },
+]
+
+function LavaPit({
+  choices,
+  timerKey,
+  onSelect,
+}: {
+  choices: number[]
+  timerKey: number
+  onSelect: (value: number) => void
+}) {
+  const positions = useMemo(() => {
+    const cols = [
+      { left: 10, top: 5 },
+      { left: 52, top: 5 },
+      { left: 10, top: 42 },
+      { left: 52, top: 42 },
+    ]
+    const seed = timerKey * 7
+    return choices.map((_, i) => {
+      const base = cols[i]
+      return {
+        left: base.left + ((seed * (i + 1) * 3) % 16),
+        top: base.top + ((seed * (i + 1) * 7) % 14),
+        delay: ((seed * (i + 1) * 11) % 12) / 10,
+      }
+    })
+  }, [timerKey, choices])
+
+  return (
+    <div className="lava-pit">
+      {choices.map((choice, i) => (
+        <button
+          key={`${timerKey}-${i}`}
+          className="lava-choice"
+          style={{
+            left: `${positions[i].left}%`,
+            top: `${positions[i].top}%`,
+            animationDelay: `${positions[i].delay}s`,
+            background: BUBBLE_COLORS[i].bg,
+            color: BUBBLE_COLORS[i].text,
+          }}
+          onClick={() => onSelect(choice)}
+          type="button"
+        >
+          {choice}
+        </button>
+      ))}
     </div>
   )
 }
@@ -88,7 +161,7 @@ export default function App() {
     if (game.status === 'playing') {
       inputRef.current?.focus()
     }
-  }, [game.status, game.timerKey])
+  }, [game.status, game.timerKey, game.mode])
 
   useEffect(() => {
     if (feedback) {
@@ -109,12 +182,24 @@ export default function App() {
     setInput('')
   }
 
+  function handleLavaSelect(value: number) {
+    if (game.status !== 'playing') return
+    const correct = value === game.question.answer
+    setFeedback(correct ? 'correct' : 'wrong')
+    game.submitAnswer(value)
+  }
+
   const timerPct = (game.timeLeft / game.totalTime) * 100
   const timerColor =
     game.timeLeft <= 1 ? 'var(--danger)' : game.timeLeft <= 3 ? 'var(--accent)' : 'var(--primary)'
 
   if (game.status === 'menu') {
-    return <MenuScreen onStart={game.startGame} />
+    return (
+      <MenuScreen
+        onStartClassic={() => game.startGame('classic')}
+        onStartLava={() => game.startGame('lava')}
+      />
+    )
   }
 
   if (game.status === 'gameover') {
@@ -123,7 +208,8 @@ export default function App() {
         score={game.score}
         correctAnswers={game.correctAnswers}
         highestCombo={game.highestCombo}
-        onRestart={game.startGame}
+        mode={game.mode}
+        onRestart={game.restartGame}
       />
     )
   }
@@ -158,18 +244,26 @@ export default function App() {
         <div className="equation-eq">= ?</div>
       </div>
 
-      <form className="answer-form" onSubmit={handleSubmit}>
-        <input
-          ref={inputRef}
-          className="answer-input"
-          type="text"
-          inputMode="numeric"
-          autoComplete="off"
-          value={input}
-          onChange={(e) => setInput(e.target.value.replace(/[^0-9-]/g, ''))}
-          placeholder="?"
+      {game.mode === 'classic' ? (
+        <form className="answer-form" onSubmit={handleSubmit}>
+          <input
+            ref={inputRef}
+            className="answer-input"
+            type="text"
+            inputMode="numeric"
+            autoComplete="off"
+            value={input}
+            onChange={(e) => setInput(e.target.value.replace(/[^0-9-]/g, ''))}
+            placeholder="?"
+          />
+        </form>
+      ) : (
+        <LavaPit
+          choices={game.choices}
+          timerKey={game.timerKey}
+          onSelect={handleLavaSelect}
         />
-      </form>
+      )}
 
       {game.combo > 1 && (
         <div className="combo-display" key={game.combo}>
